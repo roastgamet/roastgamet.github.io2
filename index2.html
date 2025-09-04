@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Time Tools: Stopwatch • Timer • World Clock • Alarm</title>
+  <style>
+    :root{
+      --bg:#0b1020;           /* deep navy */
+      --panel:#121935;        /* card base */
+      --muted:#2a3569;        /* outlines */
+      --text:#e9ecf3;         /* primary text */
+      --sub:#a9b5d9;          /* secondary text */
+      --accent:#7c9cff;       /* action */
+      --accent-2:#86ffd8;     /* success */
+      --warn:#ffcd7c;         /* warn */
+      --danger:#ff8c8c;       /* danger */
+      --shadow: 0 8px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(124,156,255,.08), transparent),
+                  radial-gradient(900px 500px at 10% -10%, rgba(134,255,216,.06), transparent),
+                  var(--bg);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:10; backdrop-filter: blur(8px);
+      background: linear-gradient(180deg, rgba(11,16,32,.9), rgba(11,16,32,.6));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:18px 16px}
+    h1{font-size:28px; margin:0 0 8px; letter-spacing:.3px}
+    .sub{color:var(--sub); font-size:14px;}
+    nav{
+      display:flex; gap:10px; flex-wrap:wrap; margin-top:14px
+    }
+    .tab-btn{
+      border:1px solid var(--muted);
+      background:#0f1530; color:var(--text);
+      padding:10px 14px; border-radius:14px; cursor:pointer;
+      transition:.2s transform,.2s background,.2s border-color;
+    }
+    .tab-btn[aria-selected="true"], .tab-btn:hover{background:var(--panel); border-color:#3a4aa8}
+    .grid{
+      display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; margin-top:18px
+    }
+    .card{
+      grid-column: span 12;
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:18px; box-shadow:var(--shadow);
+      padding:16px
+    }
+    @media (min-width: 860px){
+      .card.half{grid-column: span 6}
+    }
+    .card h2{margin:6px 0 12px; font-size:22px}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .stack{display:flex; flex-direction:column; gap:10px}
+    .display{
+      font-variant-numeric: tabular-nums; font-weight:700; letter-spacing:.5px;
+      font-size:42px; background:#0f1530; border:1px solid var(--muted);
+      padding:14px 16px; border-radius:14px; min-width:260px; text-align:center
+    }
+    button, select, input{
+      background:#0f1530; border:1px solid var(--muted); color:var(--text);
+      padding:10px 12px; border-radius:12px; outline:none;
+      transition:.15s border-color,.15s transform; font-size:14px
+    }
+    button:hover, select:hover, input:hover{border-color:#4c5ed1}
+    button:active{transform:translateY(1px)}
+    .primary{background:linear-gradient(180deg,#2435a8,#1c2b8f); border-color:#3a4aa8}
+    .danger{background:linear-gradient(180deg,#a82424,#8f1c1c); border-color:#a84a3a}
+    .success{background:linear-gradient(180deg,#1c8f5a,#177b4c); border-color:#2aa876}
+    .ghost{background:#0f1530}
+    .pill{border-radius:999px}
+    .note{font-size:12px; color:var(--sub)}
+    ul{margin:0; padding-left:18px}
+    .list{max-height:160px; overflow:auto; background:#0f1530; border:1px solid var(--muted); border-radius:12px; padding:8px}
+    .list li{padding:6px 4px; border-bottom:1px dashed rgba(255,255,255,.06)}
+    .list li:last-child{border-bottom:none}
+    .clock-grid{display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:12px}
+    .clock{
+      background:#0f1530; border:1px solid var(--muted); border-radius:14px; padding:10px;
+      display:flex; flex-direction:column; gap:6px
+    }
+    .clock .big{font-size:26px; font-variant-numeric: tabular-nums; font-weight:700}
+    .badge{display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; background:#14204d; border:1px solid #263880; color:#cdd7ff}
+    .actions{display:flex; gap:8px; flex-wrap:wrap}
+    .spacer{flex:1}
+    footer{padding:28px 16px; color:var(--sub); text-align:center}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>⏱️ Time Tools</h1>
+      <div class="sub">Stopwatch • Timer • World Clock • Alarm — single‑file, works offline in your browser.</div>
+      <nav role="tablist" aria-label="Sections">
+        <button class="tab-btn pill" data-tab="stopwatch" aria-selected="true">Stopwatch</button>
+        <button class="tab-btn pill" data-tab="timer">Timer</button>
+        <button class="tab-btn pill" data-tab="world">World Clock</button>
+        <button class="tab-btn pill" data-tab="alarm">Alarm</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="grid" id="stopwatch" role="tabpanel">
+      <div class="card half">
+        <h2>Stopwatch</h2>
+        <div class="row">
+          <div class="display" id="swDisplay">00:00:00.000</div>
+          <div class="actions">
+            <button id="swStart" class="primary">Start</button>
+            <button id="swLap" class="ghost">Lap</button>
+            <button id="swPause" class="ghost">Pause</button>
+            <button id="swReset" class="danger">Reset</button>
+          </div>
+        </div>
+        <div class="note">Millisecond precision. Laps are listed below.</div>
+      </div>
+      <div class="card half">
+        <h2>Laps</h2>
+        <ol id="swLaps" class="list"></ol>
+        <div class="row" style="margin-top:10px">
+          <button id="swClearLaps" class="ghost">Clear Laps</button>
+          <span class="spacer"></span>
+          <button id="swCopyLaps" class="ghost">Copy to Clipboard</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid hidden" id="timer" role="tabpanel">
+      <div class="card half">
+        <h2>Timer</h2>
+        <div class="row">
+          <div class="display" id="tmDisplay">00:00:00.000</div>
+          <div class="stack">
+            <div class="row">
+              <input id="tmHours" type="number" min="0" placeholder="hh" style="width:90px"/>
+              <input id="tmMinutes" type="number" min="0" max="59" placeholder="mm" style="width:90px"/>
+              <input id="tmSeconds" type="number" min="0" max="59" placeholder="ss" style="width:90px"/>
+              <input id="tmMillis" type="number" min="0" max="999" placeholder="ms" style="width:90px"/>
+            </div>
+            <div class="actions">
+              <button id="tmSet" class="ghost">Set</button>
+              <button id="tmStart" class="primary">Start</button>
+              <button id="tmPause" class="ghost">Pause</button>
+              <button id="tmReset" class="danger">Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="note">Timer runs in this tab. When it finishes, you'll get a sound and (if allowed) a browser notification.</div>
+      </div>
+      <div class="card half">
+        <h2>Presets</h2>
+        <div class="actions">
+          <button class="ghost preset" data-ms="60000">1 min</button>
+          <button class="ghost preset" data-ms="300000">5 min</button>
+          <button class="ghost preset" data-ms="900000">15 min</button>
+          <button class="ghost preset" data-ms="1800000">30 min</button>
+          <button class="ghost preset" data-ms="3600000">1 hr</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid hidden" id="world" role="tabpanel">
+      <div class="card">
+        <h2>World Clock</h2>
+        <div class="row" style="margin-bottom:10px">
+          <select id="tzSelect"></select>
+          <button id="addClock" class="primary">Add Clock</button>
+          <span class="spacer"></span>
+          <button id="resetClocks" class="ghost">Reset</button>
+        </div>
+        <div id="clocks" class="clock-grid"></div>
+        <div class="note" style="margin-top:8px">Tip: Add multiple cities. Times auto-update every second. Daylight saving is handled by your browser.</div>
+      </div>
+    </section>
+
+    <section class="grid hidden" id="alarm" role="tabpanel">
+      <div class="card half">
+        <h2>Alarm</h2>
+        <div class="row" style="gap:12px">
+          <input id="alTime" type="time" step="60"/>
+          <input id="alLabel" type="text" placeholder="Label (optional)" style="min-width:200px"/>
+          <button id="addAlarm" class="primary">Add Alarm</button>
+        </div>
+        <div class="note">Alarms use your <b>local time</b>. This page must stay open for alarms to ring.</div>
+      </div>
+      <div class="card half">
+        <h2>Upcoming Alarms</h2>
+        <ul id="alarmList" class="list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Built with vanilla HTML/CSS/JS. No tracking, no libraries. — Works offline once loaded.
+  </footer>
+
+  <audio id="bell" preload="auto" class="hidden">
+    <source src="data:audio/mp3;base64,//uQZAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" type="audio/mp3"/>
+  </audio>
+
+  <script>
+    // ---------- Helpers ----------
+    const $ = (s, r=document) => r.querySelector(s);
+    const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+
+    const pad = (n, l=2) => String(n).padStart(l, '0');
+    const fmtHMSms = (ms) => {
+      const sign = ms < 0 ? '-' : '';
+      ms = Math.abs(ms);
+      const h = Math.floor(ms/3600000);
+      const m = Math.floor((ms%3600000)/60000);
+      const s = Math.floor((ms%60000)/1000);
+      const milli = Math.floor(ms%1000);
+      return `${sign}${pad(h)}:${pad(m)}:${pad(s)}.${pad(milli,3)}`;
+    };
+
+    const notify = (title, body) => {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') new Notification(title, { body });
+    };
+
+    // Ask notification permission early (non-blocking)
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(()=>{});
+    }
+
+    // ---------- Tabs ----------
+    const switchTab = (name) => {
+      $$("[role='tabpanel']").forEach(sec => sec.classList.add('hidden'));
+      $(`#${name}`).classList.remove('hidden');
+      $$('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab===name)));
+    };
+    $$('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    // ---------- Stopwatch ----------
+    let swInterval = null, swStartAt = 0, swElapsed = 0, swRunning = false;
+    const swDisplay = $('#swDisplay');
+    const renderSW = () => swDisplay.textContent = fmtHMSms(swElapsed + (swRunning ? (Date.now()-swStartAt) : 0));
+
+    const startSW = () => {
+      if (swRunning) return;
+      swRunning = true; swStartAt = Date.now();
+      swInterval = setInterval(renderSW, 16); // ~60fps
+    };
+    const pauseSW = () => {
+      if (!swRunning) return;
+      swElapsed += Date.now()-swStartAt; swRunning = false; clearInterval(swInterval); renderSW();
+    };
+    const resetSW = () => { swElapsed = 0; swRunning = false; clearInterval(swInterval); renderSW(); $('#swLaps').innerHTML=''; };
+    const lapSW = () => {
+      const now = swElapsed + (swRunning ? (Date.now()-swStartAt) : 0);
+      const li = document.createElement('li');
+      li.textContent = fmtHMSms(now);
+      $('#swLaps').appendChild(li);
+      li.scrollIntoView({block:'end'});
+    };
+
+    $('#swStart').onclick = startSW;
+    $('#swPause').onclick = pauseSW;
+    $('#swReset').onclick = resetSW;
+    $('#swLap').onclick = lapSW;
+    $('#swClearLaps').onclick = () => $('#swLaps').innerHTML='';
+    $('#swCopyLaps').onclick = async () => {
+      const txt = $$('#swLaps li').map(li=>li.textContent).join('\n');
+      if (!txt) return; await navigator.clipboard.writeText(txt).catch(()=>{});
+    };
+    renderSW();
+
+    // ---------- Timer ----------
+    let tmInterval = null, tmRemaining = 0, tmRunning = false, tmLastTick = 0;
+    const tmDisplay = $('#tmDisplay');
+    const renderTM = () => tmDisplay.textContent = fmtHMSms(Math.max(0, tmRemaining));
+
+    const setTimer = (ms) => { tmRemaining = Math.max(0, ms|0); renderTM(); };
+
+    const readTimerInputs = () => {
+      const h = parseInt($('#tmHours').value||0,10);
+      const m = parseInt($('#tmMinutes').value||0,10);
+      const s = parseInt($('#tmSeconds').value||0,10);
+      const ms = parseInt($('#tmMillis').value||0,10);
+      return ((h*3600 + m*60 + s)*1000 + ms);
+    };
+
+    const startTimer = () => {
+      if (tmRunning || tmRemaining<=0) return;
+      tmRunning = true; tmLastTick = performance.now();
+      tmInterval = setInterval(() => {
+        const now = performance.now();
+        const dt = now - tmLastTick; tmLastTick = now;
+        tmRemaining -= dt;
+        if (tmRemaining <= 0) { tmRemaining = 0; stopTimer(false); ring('Timer done'); }
+        renderTM();
+      }, 16);
+    };
+    const pauseTimer = () => { if (!tmRunning) return; tmRunning=false; clearInterval(tmInterval); renderTM(); };
+    const stopTimer = (clearInput=true) => { tmRunning=false; clearInterval(tmInterval); if (clearInput) setTimer(0); };
+
+    $('#tmSet').onclick = () => setTimer(readTimerInputs());
+    $('#tmStart').onclick = startTimer;
+    $('#tmPause').onclick = pauseTimer;
+    $('#tmReset').onclick = () => { stopTimer(true); renderTM(); };
+    $$('.preset').forEach(b => b.addEventListener('click', ()=>{ setTimer(parseInt(b.dataset.ms,10)); }));
+    renderTM();
+
+    // ---------- World Clock ----------
+    const tzSelect = $('#tzSelect');
+    const popularTZ = [
+      'UTC',
+      'Asia/Kolkata', 'Asia/Dubai', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Singapore',
+      'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Moscow',
+      'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
+      'Australia/Sydney'
+    ];
+    // Fill select with all available time zones if supported
+    const allTZ = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : popularTZ;
+    const prioritized = [...new Set([...popularTZ, ...allTZ])];
+    tzSelect.innerHTML = prioritized.map(z => `<option value="${z}">${z}</option>`).join('');
+
+    const clocksEl = $('#clocks');
+    const stateClocks = new Map(); // key tz -> element
+
+    const addClock = (tz) => {
+      if (stateClocks.has(tz)) return;
+      const wrap = document.createElement('div'); wrap.className='clock';
+      wrap.innerHTML = `
+        <div><span class="badge">${tz}</span></div>
+        <div class="big" aria-live="polite">--:--:--</div>
+        <div class="row" style="gap:6px">
+          <button class="ghost remove">Remove</button>
+        </div>`;
+      clocksEl.appendChild(wrap);
+      const big = wrap.querySelector('.big');
+      const update = () => {
+        const now = new Date();
+        const str = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false, timeZone: tz});
+        big.textContent = str;
+      };
+      const id = setInterval(update, 1000); update();
+      wrap.querySelector('.remove').onclick = () => { clearInterval(id); wrap.remove(); stateClocks.delete(tz); saveClocks(); };
+      stateClocks.set(tz, {el:wrap, id});
+      saveClocks();
+    };
+
+    $('#addClock').onclick = () => addClock(tzSelect.value);
+    $('#resetClocks').onclick = () => { stateClocks.forEach(v=>clearInterval(v.id)); stateClocks.clear(); clocksEl.innerHTML=''; saveClocks(); };
+
+    // persist clocks
+    const saveClocks = () => localStorage.setItem('timeTools.clocks', JSON.stringify([...stateClocks.keys()]));
+    const loadClocks = () => {
+      try { (JSON.parse(localStorage.getItem('timeTools.clocks'))||['Asia/Kolkata','UTC','America/New_York']).forEach(addClock); } catch(e) {}
+    };
+    loadClocks();
+
+    // ---------- Alarm (local time) ----------
+    const alarmList = $('#alarmList');
+    const bellEl = $('#bell');
+    let ringOsc = null, ringStopper = null;
+
+    const ring = (title='Alarm', body='Time!') => {
+      // Prefer WebAudio (looping), fallback to <audio>
+      try {
+        const actx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type='sine'; o.frequency.value = 880; // A5
+        g.gain.value = 0.001; // start quiet
+        o.connect(g); g.connect(actx.destination);
+        o.start();
+        let up = true;
+        const mod = setInterval(()=>{ g.gain.value = up ? .05 : .005; up = !up; }, 200);
+        ringOsc = {actx,o,g,mod};
+        ringStopper = () => { clearInterval(mod); o.stop(); actx.close(); ringOsc=null; ringStopper=null; };
+      } catch(e){ bellEl.currentTime = 0; bellEl.loop = true; bellEl.play().catch(()=>{}); ringStopper = () => { bellEl.pause(); bellEl.currentTime=0; ringStopper=null; }; }
+      notify(title, body);
+    };
+
+    const stopRinging = () => { if (ringStopper) { ringStopper(); }};
+
+    const readAlarms = () => {
+      try { return JSON.parse(localStorage.getItem('timeTools.alarms'))||[]; } catch(e){ return []; }
+    };
+    const writeAlarms = (arr) => localStorage.setItem('timeTools.alarms', JSON.stringify(arr));
+
+    const renderAlarms = () => {
+      const arr = readAlarms().sort((a,b)=>a.nextAt-b.nextAt);
+      alarmList.innerHTML = '';
+      if (!arr.length){ alarmList.innerHTML = '<li>No alarms yet.</li>'; return; }
+      arr.forEach((al,i)=>{
+        const li = document.createElement('li');
+        const t = new Date(al.nextAt);
+        li.innerHTML = `
+          <div class="row" style="justify-content:space-between; gap:8px; align-items:center">
+            <div>
+              <div><strong>${al.label||'Alarm'}</strong></div>
+              <div class="note">Rings at ${t.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} • ${t.toLocaleDateString()}</div>
+            </div>
+            <div class="actions">
+              <button class="ghost" data-act="snooze" data-i="${i}">Snooze 5m</button>
+              <button class="danger" data-act="del" data-i="${i}">Delete</button>
+            </div>
+          </div>`;
+        alarmList.appendChild(li);
+      });
+    };
+
+    const nextOccurrenceTodayOrTomorrow = (hh,mm) => {
+      const now = new Date();
+      const t = new Date(); t.setHours(hh, mm, 0, 0);
+      if (t <= now) t.setDate(t.getDate()+1); // tomorrow
+      return t.getTime();
+    };
+
+    const addAlarm = (hhmm, label) => {
+      const [hh,mm] = hhmm.split(':').map(n=>parseInt(n,10));
+      if (isNaN(hh) || isNaN(mm)) return;
+      const arr = readAlarms();
+      arr.push({ label, hh, mm, nextAt: nextOccurrenceTodayOrTomorrow(hh,mm) });
+      writeAlarms(arr); renderAlarms();
+    };
+
+    $('#addAlarm').onclick = () => {
+      const val = $('#alTime').value; if (!val) { alert('Choose a time'); return; }
+      addAlarm(val, $('#alLabel').value.trim()); $('#alLabel').value='';
+    };
+
+    alarmList.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if (!btn) return;
+      const i = parseInt(btn.dataset.i,10); const arr = readAlarms();
+      if (btn.dataset.act==='del'){ arr.splice(i,1); writeAlarms(arr); renderArmsAndStopIfNone(); }
+      if (btn.dataset.act==='snooze'){
+        const now = Date.now(); arr[i].nextAt = Math.max(now, arr[i].nextAt) + 5*60*1000; writeAlarms(arr); renderAlarms();
+      }
+    });
+
+    const renderArmsAndStopIfNone = () => { renderAlarms(); if (!readAlarms().length) stopRinging(); };
+
+    // Tick alarms every second
+    setInterval(()=>{
+      const now = Date.now();
+      const arr = readAlarms();
+      let changed = false; let rangAny = false;
+      arr.forEach(al => {
+        if (now >= al.nextAt && now - al.nextAt < 1000) { // ring once at the moment
+          ring(al.label||'Alarm', 'Wake up!'); rangAny = true; al.nextAt += 24*60*60*1000; changed=true; // schedule next day
+        }
+      });
+      if (changed) { writeAlarms(arr); renderAlarms(); }
+      if (!readAlarms().length) stopRinging();
+    }, 1000);
+
+    // Stop ringing when user interacts elsewhere
+    document.addEventListener('visibilitychange', ()=>{ if (document.hidden) return; /* on focus */ });
+    document.addEventListener('click', ()=> stopRinging());
+
+    renderAlarms();
+
+    // Deep-link via hash (#timer etc.)
+    const hash = location.hash.replace('#','');
+    if (['stopwatch','timer','world','alarm'].includes(hash)) switchTab(hash);
+  </script>
+</body>
+</html>
